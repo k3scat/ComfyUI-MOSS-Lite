@@ -6,7 +6,7 @@ Run [MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT) with a 2B 
 
 This replaces only the text encoder. You still need the MOSS-Image model, which is unchanged. Unofficial project, not affiliated with OpenMOSS.
 
-**[Download the encoders](https://huggingface.co/k3scat/MOSS-Image-Lite-Encoder-2B-4B)** · [Install](#install) · [Results](#results) · [Limits](#limits)
+**[Download the encoders](https://huggingface.co/k3scat/MOSS-Image-Lite-Encoder-2B-4B)** ([Civitai](https://civitai.com/models/3095803)) · [Install](#install) · [Results](#results) · [Limits](#limits)
 
 ![The same prompts and seeds with the original 9B, Lite 4B and Lite 2B encoders](docs/comparison.webp)
 
@@ -16,17 +16,17 @@ This replaces only the text encoder. You still need the MOSS-Image model, which 
 
 | Text encoder | File size | Peak GPU memory | Details right | English text right | Chinese text right | Characters right |
 |---|---:|---:|---:|---:|---:|---:|
-| Original 9B, full precision | 19.3 GB | – | 84.7% | 90.8% | 43.2% | 94% |
+| Original 9B, full precision | 19.3 GB | – | 87.7% | 89.5% | 49.6% | 98% |
 | Original 9B, 4-bit | 7.3 GB | 10.2 GB | – | – | – | – |
-| **Lite 4B**, 4-bit | 3.5 GB | 8.6 GB | 84.7% | 88.7% | 50.4% | 82% |
-| **Lite 2B**, 8-bit (default) | 2.6 GB | 8.0 GB | 84.4% | 87.4% | 50.4% | 92% |
+| **Lite 4B**, 4-bit | 3.5 GB | 8.6 GB | 87.4% | 84.1% | 53.8% | 86% |
+| **Lite 2B**, 8-bit (default) | 2.6 GB | 8.0 GB | 87.5% | 83.3% | 50.8% | 94% |
 
 - **Quality:** 1,007 prompts from [OneIG-Bench](https://github.com/OneIG-Bench/OneIG-Benchmark) and [DPG-Bench](https://github.com/TencentQQGYLab/ELLA), 44% of them Chinese, one image each with the same seeds. Qwen3-VL-4B answered 4,903 questions about the images and read back 503 phrases.
-- **Margin of error:** on details, both Lite encoders are within about 1 point of the 9B overall. On prompts about people, the 2B scores 81.1%, the 4B 83.5% and the 9B 83.0%. The gaps in English text are within chance.
-- **Chinese text:** all three often write other languages where Chinese was asked for. The 9B does it most, which is why it scores lower.
-- **Characters:** 177 popular anime and game characters that the 9B draws correctly from the name alone, in new scenes, checked by an [anime tagger](https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3). The 2B was trained on the names of 5,000 popular characters, including nearly all of these; the 4B was not. On 89 characters left out of its training, the 2B got 40% right and the 9B 62%.
-- **Settings:** all images and scores here use the 8-step turbo LoRA at CFG 1. At MOSS-Image's official settings (50 steps, CFG 3, no LoRA), a smaller test on 40 of the prompts found no clear difference: details right were 87.0% for the 2B and 85.4% for the 9B. The 4B was not tested there.
-- **Memory:** the whole ComfyUI process at 1024×1024 and 8 steps, on an RTX 5090 limited to 10 GB. Not yet tried on a real 10 GB card.
+- **Margin of error:** on details, both Lite encoders are within about 1 point of the 9B overall. On prompts about people, the 2B scores 85.6%, the 4B 85.7% and the 9B 86.7%, which is within chance. On English text, both Lite encoders are clearly behind the 9B.
+- **Chinese text:** all three often write other languages where Chinese was asked for. The gaps between them are within chance.
+- **Characters:** 177 popular anime and game characters that the 9B draws correctly from the name alone, in new scenes, checked by an [anime tagger](https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3). The 2B was trained on the names of 5,000 popular characters, including nearly all of these; the 4B was not. On 89 characters left out of its training, the 2B got 55% right and the 9B 67%.
+- **Settings:** all images and scores here use lvladikov's [4-step LoRA](https://huggingface.co/lvladikov/MOSS-SFT-Distill-4step-LoRA) at CFG 1. It gets about 3 points more details right than the 8-step LoRA used for v1.0, but the 2B lost about 4 points on English text. At MOSS-Image's official settings (50 steps, CFG 3, no LoRA), a smaller test on 40 of the prompts found no clear difference between the 2B (87.0%) and the 9B (85.4%).
+- **Memory and speed:** peak memory is the whole ComfyUI process at 1024×1024 and 4 steps, on an RTX 5090 limited to 10 GB. After the first image, each one took about 0.9 seconds. Not yet tried on a real 10 GB card.
 
 ![Named characters with the 9B, Lite 4B and Lite 2B encoders](docs/characters.webp)
 
@@ -45,24 +45,26 @@ This replaces only the text encoder. You still need the MOSS-Image model, which 
    | [`moss_lite_encoder_2b_int8.safetensors`](https://huggingface.co/k3scat/MOSS-Image-Lite-Encoder-2B-4B) or `moss_lite_encoder_4b_w4a8.safetensors` | `text_encoders` |
    | [`moss_image_sft_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MOSS-Image) | `diffusion_models` |
    | [`flux2-vae_small.safetensors`](https://huggingface.co/Comfy-Org/MOSS-Image) | `vae` |
-   | [`moss_image_sft_8step_dmd_rank4.safetensors`](https://huggingface.co/PotatoForge/moss-image-sft-mini-turbo-loras) (in `rank4`) | `loras` |
+   | [`moss_sft_4step_rank_64_lora_comfyui.safetensors`](https://huggingface.co/lvladikov/MOSS-SFT-Distill-4step-LoRA) | `loras` |
 
 3. Open `workflow.json`. In your own workflow, replace **Load CLIP** with **Load MOSS Lite Encoder**.
+
+The 4-step LoRA needs CFG 1, the euler sampler and its own noise levels, entered in a **ManualSigmas** node: `1.0, 0.91, 0.717, 0.024, 0.0`. The included workflow already has them. The `simple` scheduler does not match this LoRA.
 
 Tested with ComfyUI 0.50.0.
 
 ## Which one?
 
-Start with the **2B**. It is smaller and better with character names. Use the **4B** if you have the memory and mostly make realistic pictures of people, where it scored slightly higher.
+Use the **2B**. It is smaller, knows more characters, and otherwise scores about the same as the **4B**, which had no clear advantage in these tests.
 
 ## Limits
 
 ![Prompts the Lite 2B gets wrong](docs/misses.webp)
 
-- The Lite encoders sometimes add or misplace a detail, as above.
+- The Lite encoders sometimes add or misplace a detail, or give someone in a photo a cartoon look, as above.
 - Some characters come out wrong, such as Ichigo above. Characters that MOSS-Image itself doesn't know, such as very recent ones, won't work with any encoder.
-- Small text around a title is often misspelled, as with the 9B.
-- Text prompts only. Image editing does not work, because it sends pictures through the encoder.
+- Words in images are misspelled more often than with the 9B, especially small text.
+- Image editing works only with the [Moss-Image-Edit LoRA](https://huggingface.co/Comfy-Org/MOSS-Image/tree/main/loras), its `Moss-Image-Edit` format and a connected VAE. In two test edits with the earlier 8-step LoRA, the 2B's results were close to the 9B's. The `ai-toolkit` format does not work, because it sends pictures through the encoder.
 - One text-to-image LoRA was tested and worked. LoRAs that change the text encoder were not tested.
 
 ## How it works

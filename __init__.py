@@ -50,6 +50,11 @@ def encoder_target(info, table, connector, quantization, norm_dtype):
         def __init__(self, embedding_directory, tokenizer_data):
             Qwen35ImageTokenizer.__init__(self, embedding_directory, tokenizer_data, model_type)
 
+        def tokenize_with_weights(self, text, *args, images=(), **kwargs):
+            if len(images) > 0:
+                raise ValueError("MOSS Lite encoders read text only. For image editing, connect a VAE and choose the Moss-Image-Edit format, or use the original 9B encoder.")
+            return super().tokenize_with_weights(text, *args, **kwargs)
+
     class Encoder(sd1_clip.SD1ClipModel):
         def __init__(self, device, dtype, model_options):
             super().__init__(
@@ -72,7 +77,7 @@ def encoder_target(info, table, connector, quantization, norm_dtype):
     return target
 
 
-def load_encoder(path):
+def load_encoder(path, disable_dynamic=False):
     sd, metadata = comfy.utils.load_torch_file(path, safe_load=True, return_metadata=True)
     if "moss_small_encoder" not in (metadata or {}):
         raise ValueError(f"{path} is not a MOSS Lite encoder file")
@@ -83,12 +88,20 @@ def load_encoder(path):
     table = sd.pop("model.embed_tokens.weight")
     detected = llama_detect(sd)
     target = encoder_target(info, table, connector, detected.get("llama_quantization_metadata"), detected["dtype_llama"])
-    return comfy.sd.CLIP(
+    clip = comfy.sd.CLIP(
         target,
         embedding_directory=folder_paths.get_folder_paths("embeddings"),
         parameters=comfy.utils.calculate_parameters(sd),
         state_dict=[sd],
+        disable_dynamic=disable_dynamic,
     )
+    clip.patcher.cached_patcher_init = (load_patcher, (path,))
+    return clip
+
+
+def load_patcher(path, disable_dynamic=False):
+    """How ComfyUI reloads the encoder when it needs a plain copy, for example for CLIP hooks."""
+    return load_encoder(path, disable_dynamic).patcher
 
 
 class MossLiteEncoderLoader:
