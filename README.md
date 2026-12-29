@@ -26,7 +26,8 @@ This replaces only the text encoder. You still need the MOSS-Image model, which 
 - **Chinese text:** all three often write other languages where Chinese was asked for. The gaps between them are within chance.
 - **Characters:** 177 popular anime and game characters that the 9B draws correctly from the name alone, in new scenes, checked by an [anime tagger](https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3). The 2B was trained on the names of 5,000 popular characters, including nearly all of these; the 4B was not. On 89 characters left out of its training, the 2B got 55% right and the 9B 67%.
 - **Settings:** all images and scores here use lvladikov's [4-step LoRA](https://huggingface.co/lvladikov/MOSS-SFT-Distill-4step-LoRA) at CFG 1. It gets about 3 points more details right than the 8-step LoRA used for v1.0, but the 2B lost about 4 points on English text. At MOSS-Image's official settings (50 steps, CFG 3, no LoRA), a smaller test on 40 of the prompts found no clear difference between the 2B (87.0%) and the 9B (85.4%).
-- **Memory and speed:** peak memory is the whole ComfyUI process at 1024×1024 and 4 steps, on an RTX 5090 limited to 10 GB. After the first image, each one took about 0.9 seconds. Not yet tried on a real 10 GB card.
+- **On a real 10 GB card:** with the 2B on an RTX 3080 10 GB, each image took about 2.5 seconds after the first one, and ComfyUI peaked at 7,660 MiB (about 7.5 of the card's 10 GB).
+- **Memory in the table:** measured on an RTX 5090 limited to 10 GB, where each image after the first took about 0.9 seconds. Both cards ran 1024×1024 at 4 steps, and peaks are for the whole ComfyUI process.
 
 ![Named characters with the 9B, Lite 4B and Lite 2B encoders](docs/characters.webp)
 
@@ -50,6 +51,8 @@ This replaces only the text encoder. You still need the MOSS-Image model, which 
 3. Open `workflow.json`. In your own workflow, replace **Load CLIP** with **Load MOSS Lite Encoder**.
 
 The 4-step LoRA needs CFG 1, the euler sampler and its own noise levels, entered in a **ManualSigmas** node: `1.0, 0.91, 0.717, 0.024, 0.0`. The included workflow already has them. The `simple` scheduler does not match this LoRA.
+
+**Tip:** write character names in English or romaji, with the series, such as `Maomao from Kusuriya no Hitorigoto`. In a small test judged by eye (24 popular characters, name only, two seeds), English prompts got every character right with both the 2B and the original 9B, while Chinese prompts got most of them wrong with both.
 
 Tested with ComfyUI 0.50.0.
 
