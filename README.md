@@ -21,9 +21,10 @@ Only the text encoder changes; you still need the MOSS-Image model. Unofficial p
 | **2B, 8-bit** | 2.6 GB | 7.8 GB | Most uses. Start here |
 | **2B, 4-bit** | 2.0 GB | 7.3 GB | The least memory |
 | **4B, 4-bit** | 3.5 GB | 8.4 GB | Rare things and Chinese lettering |
+| 0.8B, 8-bit (experimental) | 1.1 GB | 0.3 GB less than the 4-bit 2B | Experiments, or when nothing else fits |
 | Original 9B, 4-bit | 7.3 GB | 9.9 GB (at the limit) | Bigger cards; it needs no extra node |
 
-Peaks are for all of ComfyUI at 1024×1024 and 4 steps, on an RTX 5090 limited to 10 GB. On a real RTX 3080 10 GB, the 2B takes about 2.5 seconds per image.
+Peaks are for all of ComfyUI at 1024×1024 and 4 steps, on an RTX 5090 limited to 10 GB. The 0.8B was compared on a real RTX 3080 10 GB: 6.5 GB, against 6.8 GB for the 4-bit 2B. There, each image takes about 2.5 seconds with either.
 
 ## Install
 
@@ -54,19 +55,19 @@ Tested with ComfyUI 0.50.0.
 
 Share of images that match their prompt:
 
-| Test | Original 9B | Lite 4B | Lite 2B |
-|---|---:|---:|---:|
-| General prompts (284) | 94.8% | 93.8% | 94.7% |
-| Popular characters (231) | 98.7% | 97.0% | 97.8% |
-| Posters, comics, charts, long text (136) | 74.5% | 71.3% | 70.8% |
-| Rare things, in the training prompts (200) | 87.0% | 86.0% | 80.2% |
-| Rare things, never in training (100) | 81.7% | 73.0% | 62.0% |
+| Test | Original 9B | Lite 4B | Lite 2B | Lite 0.8B |
+|---|---:|---:|---:|---:|
+| General prompts (284) | 94.8% | 93.8% | 94.7% | 93.7% |
+| Popular characters (231) | 98.7% | 97.0% | 97.8% | 94.4% |
+| Posters, comics, charts, long text (136) | 74.5% | 71.3% | 70.8% | not tested |
+| Rare things, in the training prompts (200) | 87.0% | 86.0% | 80.2% | 65.5% |
+| Rare things, never in training (100) | 81.7% | 73.0% | 62.0% | 47.0% |
 
-- The first three rows show no clear difference from the 9B. In the last two, the 2B is clearly behind; the 4B only in the last.
-- On 33 short Chinese signs and labels, the 4B got 86% right, the 9B 78% and the 2B 71%.
-- Test prompts were kept out of training, but most of the popular characters were taught by name. On 84 characters that were not, the 9B gets 56 right, the 4B 50 and the 2B 46.
+- In the first three rows, the 4B and 2B show no clear difference from the 9B. In the last two, the 2B is clearly behind; the 4B only in the last. The 0.8B keeps up only on general prompts.
+- On 33 short Chinese signs and labels, the 4B got 86% right, the 9B 78%, the 2B 71% and the 0.8B 69%.
+- Test prompts were kept out of training, but most of the popular characters were taught by name. On 84 characters that were not, the 9B gets 56 right, the 4B 50, the 2B 46 and the 0.8B 38.
 - Claude Haiku scored 3 or 4 images per prompt, seeing one encoder at a time. An [anime tagger](https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3) checked the characters, one image each.
-- The 9B ran in full precision and the 2B in 8-bit. The 4-bit 2B was only compared by eye on 20 prompts, where it looked as good as the 8-bit one.
+- The 9B ran in full precision, the 2B and 0.8B in 8-bit. The 4-bit 2B was only compared by eye on 20 prompts, where it looked as good as the 8-bit one.
 - All images use lvladikov's [4-step LoRA](https://huggingface.co/lvladikov/MOSS-SFT-Distill-4step-LoRA).
 
 ![Named characters with the 9B, Lite 4B and Lite 2B encoders](docs/characters.webp)
@@ -76,6 +77,7 @@ Share of images that match their prompt:
 ![Prompts the Lite encoders get wrong](docs/misses.webp)
 
 - Rare things may come out as something else, as above. Describe how they look, or use the 4B.
+- The 0.8B does this far more often: asked for a gymnast on a pommel horse, it drew a real horse.
 - Long text in images is often misspelled, with the 9B too. The 2B is also weaker at logos and charts (53% right, the 9B 66%).
 - Characters MOSS-Image doesn't know, such as very recent ones, won't work with any encoder.
 - Image editing needs the [Moss-Image-Edit LoRA](https://huggingface.co/Comfy-Org/MOSS-Image/tree/main/loras), its `Moss-Image-Edit` format and a connected VAE. It was only tried on two edits, with an earlier 2B. The `ai-toolkit` format does not work.
